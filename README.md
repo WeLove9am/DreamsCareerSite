@@ -2,6 +2,18 @@
 
 ## Project notes
 
+### Live Craft cPanel CLI
+
+- Live Craft path: `/home/careersdreamsco/public_html/backend`
+- cPanel PHP 8.3 binary: `/usr/local/bin/ea-php83`
+
+Example:
+
+```bash
+cd /home/careersdreamsco/public_html/backend
+/usr/local/bin/ea-php83 craft utils/hash 'your-password-here'
+```
+
 ### New starter social graphic generator
 
 - Nuxt route: `/new-starter`
