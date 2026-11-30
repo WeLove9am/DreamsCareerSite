@@ -14,6 +14,25 @@ cd /home/careersdreamsco/public_html/backend
 /usr/local/bin/ea-php83 craft utils/hash 'your-password-here'
 ```
 
+### `nuxt-craft-app/backend-live/` (downloaded copy of the live server)
+
+- A raw download of the live `backend` folder, kept **only for comparison/forensics**. It is git-ignored (`backend-live/`, `backend-live.zip`, `backend/web/error-live`) and must never be committed, deployed or run as-is: it may contain secrets and compromised files.
+- Live runs Craft 5.12.4 (Solo) and Feed Me 6.19.0. The repo lockfile is older (Craft 5.8.18, Feed Me 6.10.1), so update/pin Composer versions locally.
+- Live and repo config have drifted (e.g. Jobs section UID `74d83e10-…` on live vs `fbbb92d3-…` in the repo). Run `craft project-config/diff` and compare before applying any config.
+- The cleaned local sandbox lives outside the repo at `/Users/charlie/Downloads/web-dev/live-sandbox` (DDEV project `dreams-live-local`, `https://dreams-live-local.com`). **Full write-up: `live-sandbox/PROJECT-NOTES.md`** (findings, local changes, result, deploy plan, open risks). `ddev start` needs hosts entries added with sudo (`sudo ddev-hostname dreams-live-local.ddev.site 127.0.0.1`, `sudo ddev-hostname dreams-live-local.com 127.0.0.1`). Never import the original dump: it still holds the payloads.
+
+### Ciphr job feed import (Feed Me)
+
+- `nuxt-craft-app/backend/web/icipher_feed.php` fetches the CIPHR RSS feed, cleans it for Feed Me and writes `icipher-feed.xml`. It renames the three `textDescription` nodes (`jobDescription`, `thePerson`, `aboutDreams`), adds `postcode`, splits `EmploymentType` into `contractType`/`contractHours`, converts `pubDate`/`expDate` to timestamps, drops empty `Reference` nodes, and adds `<slug>` (title + reference, e.g. `sales-assistant-inverness-0201`).
+- Feed Me (feed id 3): map **Slug to `<slug>`** (not "Don't import"); unique identifier is Job ID (`<Reference>`). Without a slug, entries get no URI: `Node #n - {"uri":["URI is not a valid URI"]}`.
+- Root cause of the live import errors (`URI is not a valid URI`, `Could not generate a unique URI based on the URI format`): the **Job List** section (`jobList`, uid `fc96a5a4-…`) had a Twig payload in its Entry URI Format instead of `jobs/{slug}`. Locally it is reset to `jobs/{slug}`, entries resaved, and the feed imports with 0 failed jobs (`ddev craft feed-me/feeds/queue 3` then `ddev craft queue/run`). Also check on live that the Jobs section is a Channel with `jobs/{slug}` (the downloaded copy showed a Single with `jobs`).
+
+### Security incident on live (production is NOT yet fixed)
+
+- Attack: Twig injection via section Entry URI Format (`map('passthru')`). Payloads were in `jobList` (`fc96a5a4-…`, wrote webshell `cgi-bin/cache-helper.php`) and a hidden soft-deleted section `zzprobe` (`611df812-…`, trims logs and strips the attacker IP). Also ~150 probe/SSRF assets, probe `.txt` files in `web/uploads/img/`, and payload output left in entry URIs.
+- Cleaned locally; deliverables in `~/Downloads/web-dev/`: `backend2.zip` (clean code) and `backend2-db-clean.sql.gz` (clean DB). Plan: deploy as `backend2` with its own `.env`/new secrets and a separate database, test, then swap with `backend` (keep `backend_old`).
+- Still to do on live: remove backdoors (`cgi-bin/cache-helper.php`, `backend/web/cpresources/*/css/logrotate.css.php`, unknown `.php` in `cpresources`/`uploads`/`cgi-bin`, cron jobs); rotate DB password, `CRAFT_SECURITY_KEY`, all admin/cPanel/FTP/SSH credentials and the licence; update Craft/plugins; find the entry point. Don't fully trust live logs.
+
 ### New starter social graphic generator
 
 - Nuxt route: `/new-starter`

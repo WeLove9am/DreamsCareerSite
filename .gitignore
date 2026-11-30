@@ -20,3 +20,7 @@
 .DS_Store
 
 /frontend-design-copy/
+# Downloaded copy of the live server (may contain secrets / compromised files)
+nuxt-craft-app/backend-live/
+nuxt-craft-app/backend-live.zip
+nuxt-craft-app/backend/web/error-live
