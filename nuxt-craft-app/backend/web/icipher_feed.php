@@ -100,6 +100,14 @@ function splitEmploymentType(string $employmentType): array
     ];
 }
 
+function buildSlug(string $value): string
+{
+    $value = strtolower($value);
+    $value = preg_replace('/[^a-z0-9]+/', '-', $value);
+
+    return trim($value, '-');
+}
+
 function extractUkPostcode(string $value): ?string
 {
     $value = strtoupper(trim(preg_replace('/\s+/', ' ', $value)));
@@ -224,11 +232,41 @@ foreach ($xpath->query('//*[translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
     $postcode = extractUkPostcode($distribution->textContent);
 
+    // Fallback: Distribution is often empty, so use the job's location (town name).
+    // The geocode module (Mapbox) can resolve place names as well as postcodes.
+    if ($postcode === null && $distribution->parentNode instanceof DOMElement) {
+        $locationNode = $xpath->query('./*[translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz") = "location"]', $distribution->parentNode)->item(0);
+        $location = $locationNode ? trim(preg_replace('/\s+/', ' ', $locationNode->textContent)) : '';
+        $postcode = $location !== '' ? $location : null;
+    }
+
     if ($distribution->parentNode instanceof DOMNode) {
         $postcodeNode = $document->createElement('postcode');
         $postcodeNode->appendChild($document->createTextNode($postcode ?? ''));
         $distribution->parentNode->insertBefore($postcodeNode, $distribution->nextSibling);
     }
+}
+
+// Add a slug node (title + reference) to each item. Must run before empty Reference nodes are removed.
+foreach ($xpath->query('//*[translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz") = "item"]') as $item) {
+    if (!$item instanceof DOMElement) {
+        continue;
+    }
+
+    $titleNode = $xpath->query('./*[translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz") = "title"]', $item)->item(0);
+    $referenceNode = $xpath->query('./*[translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz") = "reference"]', $item)->item(0);
+
+    if (!$titleNode) {
+        continue;
+    }
+
+    $slug = buildSlug(
+        trim($titleNode->textContent) . ' ' . ($referenceNode ? trim($referenceNode->textContent) : '')
+    );
+
+    $slugNode = $document->createElement('slug');
+    $slugNode->appendChild($document->createTextNode($slug));
+    $item->insertBefore($slugNode, $titleNode->nextSibling);
 }
 
 // Remove empty Reference nodes.
