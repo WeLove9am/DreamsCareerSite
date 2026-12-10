@@ -232,13 +232,13 @@ foreach ($xpath->query('//*[translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
     $postcode = extractUkPostcode($distribution->textContent);
 
-    // Fallback: Distribution is often empty, so use the job's location (town name).
-    // The geocode module (Mapbox) can resolve place names as well as postcodes.
+    // Fallback 1: the Store node holds the store address, which ends in a postcode.
     if ($postcode === null && $distribution->parentNode instanceof DOMElement) {
-        $locationNode = $xpath->query('./*[translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz") = "location"]', $distribution->parentNode)->item(0);
-        $location = $locationNode ? trim(preg_replace('/\s+/', ' ', $locationNode->textContent)) : '';
-        $postcode = $location !== '' ? $location : null;
+        $storeNode = $xpath->query('./*[translate(local-name(), "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz") = "store"]', $distribution->parentNode)->item(0);
+        $postcode = $storeNode ? extractUkPostcode($storeNode->textContent) : null;
     }
+
+    // No postcode in Distribution or Store: leave the postcode node empty.
 
     if ($distribution->parentNode instanceof DOMNode) {
         $postcodeNode = $document->createElement('postcode');
