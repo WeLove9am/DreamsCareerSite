@@ -20,6 +20,14 @@ const props = defineProps({
         type: String,
         default: ''
     },
+    showVideo: {
+        type: Boolean,
+        default: false
+    },
+    vimeoVideoId2: {
+        type: String,
+        default: ''
+    },
     image: {
         type: Array,
         default: () => []
@@ -35,6 +43,12 @@ const props = defineProps({
     
 })
 
+// Accepts "1254195001" or, for unlisted videos, "1254195001/a0f13dd486" (id/hash)
+const vimeoSrc = computed(() => {
+    const [id, hash] = props.vimeoVideoId2.trim().split('/')
+    return `https://player.vimeo.com/video/${id}?dnt=1${hash ? `&h=${hash}` : ''}`
+})
+
 const nl2br = (value = '') => value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -48,8 +62,18 @@ const nl2br = (value = '') => value
     <section class="section partners">
         <div class="container">
             <div class="partners__img">
+                <div v-if="showVideo && vimeoVideoId2" style="position: relative; width: 100%; aspect-ratio: 16 / 9;">
+                    <iframe
+                        :src="vimeoSrc"
+                        :title="subTitle"
+                        style="position: absolute; inset: 0; width: 100%; height: 100%; border: 0;"
+                        allow="autoplay; fullscreen; picture-in-picture"
+                        allowfullscreen
+                        loading="lazy"
+                    ></iframe>
+                </div>
                 <NuxtImg
-                    v-if="image?.[0]?.url" 
+                    v-else-if="image?.[0]?.url" 
                     :src="image[0].url" 
                     :alt="image[0]?.alt || subTitle"
                     loading="lazy"

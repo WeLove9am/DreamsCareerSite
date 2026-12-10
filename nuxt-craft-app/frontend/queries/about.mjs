@@ -49,6 +49,8 @@ export const ABOUT_QUERY = `
         copy2
         buttonCaption
         buttonLink
+        showVideo
+        vimeoVideoId2
         image {
             url
             alt

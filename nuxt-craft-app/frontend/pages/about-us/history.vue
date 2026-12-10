@@ -145,6 +145,8 @@ useHead({
        :buttonCaption="data.about.buttonCaption"
        :buttonLink="data.about.buttonLink"
        :image="data.about.image"
+       :showVideo="data.about.showVideo"
+       :vimeoVideoId2="data.about.vimeoVideoId2"
        :image2="data.about.image2"
        :image3="data.about.image3"
     />
