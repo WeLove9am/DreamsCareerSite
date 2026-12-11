@@ -473,6 +473,30 @@ h1.title{
     }
 }
 
+/* Partners wave: the 1920x759 wave SVG was anchored to the bottom, so on desktop,
+   where the section is shorter than 759px, the wavy top edge got cropped off.
+   Anchor the wave to the top and fill the rest of the section with the same colour. */
+@media (min-width: 1024px) {
+  .partners {
+    position: relative;
+    isolation: isolate;
+    background-position: top;
+    background-size: 100% auto;
+    background-repeat: no-repeat;
+    /* keep the content (video/image) clear of the wavy edge */
+    padding-top: calc(3.7vw + 60px);
+  }
+
+  .partners::before {
+    content: "";
+    position: absolute;
+    /* wave depth in the SVG is ~70px at 1920px wide, so scale it with the viewport */
+    inset: 3.7vw 0 0 0;
+    background: #f8f2f5;
+    z-index: -1;
+  }
+}
+
 @media (max-width: 480px) {
   .partners__image-three {
     box-sizing: border-box;
